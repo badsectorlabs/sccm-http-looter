@@ -34,6 +34,7 @@ func main() {
 	verbose := flag.Bool("verbose", false, "print debug/error statements")
 	signatureMethod := flag.Bool("use-signature-method", false, "get filenames from signature files")
 	urlsPath := flag.String("urlsPath", "", "Path to a file containing URLs (for cases where you want to reprocess downloads without re-scraping the URLs)")
+	listOnly := flag.Bool("list", false, "List discovered files without downloading them")
 
 	flag.Parse()
 
@@ -47,6 +48,11 @@ func main() {
 
 	if *verbose {
 		slog.SetLogLoggerLevel(slog.LevelDebug)
+	}
+
+	if *listOnly && *signatureMethod {
+		slog.Error("-list is not supported with -use-signature-method")
+		return
 	}
 
 	// Get the DataLib HTML content from the server or from disk
@@ -129,7 +135,7 @@ func main() {
 		// Just use the datalib to loop over directories and look for files directly
 		slog.Info(fmt.Sprintf("Found %d Directories in the Datalib", len(fileNames)))
 		if *urlsPath == "" {
-			allFileURLs := getAllFileURLsFromDirNames(fileNames, *numThreads, *randomize)
+			allFileURLs := getAllFileURLsFromDirNames(fileNames, *numThreads, *randomize, *listOnly)
 			writeStringArrayToFile(filepath.Join(*outputDir, *server+"_urls.txt"), allFileURLs)
 		} else {
 			slog.Info(fmt.Sprintf("Using provided URLs file: %s", *urlsPath))
@@ -140,6 +146,12 @@ func main() {
 			}
 			allFileURLs = strings.Split(string(content), "\n")
 		}
+
+		if *listOnly {
+			slog.Info(fmt.Sprintf("Listed %d file URLs (saved to %s)", len(allFileURLs), filepath.Join(*outputDir, *server+"_urls.txt")))
+			return
+		}
+
 		bar := progressbar.NewOptions(len(allFileURLs),
 			progressbar.OptionSetWriter(ansi.NewAnsiStdout()),
 			progressbar.OptionEnableColorCodes(true),

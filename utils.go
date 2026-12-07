@@ -137,7 +137,12 @@ func extractURLs(fileDirectoryURL string) ([]string, []string) {
 	return fileURLs, dirURLs
 }
 
-func getAllFileURLsFromDirNames(dataLibFiles []string, numThreads int, randomize bool) []string {
+func getAllFileURLsFromDirNames(dataLibFiles []string, numThreads int, randomize bool, listOnly bool) []string {
+
+	description := "[cyan][1/2][reset] Getting file URLs"
+	if listOnly {
+		description = "[cyan][1/1][reset] Getting file URLs"
+	}
 
 	bar := progressbar.NewOptions(-1,
 		progressbar.OptionSetWriter(ansi.NewAnsiStdout()),
@@ -146,7 +151,7 @@ func getAllFileURLsFromDirNames(dataLibFiles []string, numThreads int, randomize
 		progressbar.OptionShowCount(),
 		progressbar.OptionShowElapsedTimeOnFinish(),
 		progressbar.OptionSetWidth(30),
-		progressbar.OptionSetDescription("[cyan][1/2][reset] Getting file URLs"),
+		progressbar.OptionSetDescription(description),
 		progressbar.OptionSetTheme(progressbar.Theme{
 			Saucer:        "[green]=[reset]",
 			SaucerHead:    "[green]>[reset]",
@@ -187,7 +192,11 @@ func getAllFileURLsFromDirNames(dataLibFiles []string, numThreads int, randomize
 
 	}
 	wg.Wait()
-	bar.Finish()
+	if listOnly {
+		bar.Clear()
+	} else {
+		bar.Finish()
+	}
 	return allFileURLs
 
 }
