@@ -35,6 +35,13 @@ func main() {
 	signatureMethod := flag.Bool("use-signature-method", false, "get filenames from signature files")
 	urlsPath := flag.String("urlsPath", "", "Path to a file containing URLs (for cases where you want to reprocess downloads without re-scraping the URLs)")
 	listOnly := flag.Bool("list", false, "List discovered files without downloading them")
+	username := flag.String("username", "", "Username for optional ntlm authentication")
+	password := flag.String("password", "", "Password for optional ntlm authentication")
+	hash := flag.String("hash", "", "NT hash for optional ntlm pass-the-hash authentication")
+	domain := flag.String("domain", "", "Domain for ntlm (used as DOMAIN\\user); kerberos realm fallback when the ccache has none")
+	kerberos := flag.Bool("kerberos", false, "Use optional kerberos authentication, reading the ccache from $KRB5CCNAME")
+	spnHost := flag.String("spn-host", "", "DP hostname for the Kerberos SPN (HTTP/<host>) when -server is an IP (default: the -server value)")
+	dc := flag.String("dc", "", "KDC host or IP to send kerberos ticket requests to (required for kerberos)")
 
 	flag.Parse()
 
@@ -42,7 +49,16 @@ func main() {
 
 	allowExtensions := strings.Split(*fileAllowList, ",")
 
-	customHTTPClient = createCustomHTTPClient(*userAgent, !*validate, *httpTimeout)
+	customHTTPClient = createCustomHTTPClient(*userAgent, !*validate, *httpTimeout, authConfig{
+		username: *username,
+		password: *password,
+		hash:     *hash,
+		domain:   *domain,
+		server:   *server,
+		dc:       *dc,
+		spnHost:  *spnHost,
+		kerberos: *kerberos,
+	})
 
 	urlBase = fmt.Sprintf("%s://%s:%s", *protocol, *server, *port)
 
